@@ -23,5 +23,11 @@ func New(db *pgxpool.Pool, secret string) *gin.Engine {
 	api.POST("/groups/join", gh.Join)
 	api.GET("/groups", gh.Mine)
 	api.GET("/groups/:id/members", gh.Members)
+
+	sh := &handlers.SessionHandler{DB: db}
+	api.POST("/groups/:id/sessions", sh.Create)
+	api.GET("/sessions/:id", sh.Get)
+	api.POST("/sessions/:id/vote", sh.Vote)
+	api.GET("/sessions/:id/results", sh.Results)
 	return r
 }
