@@ -1,20 +1,27 @@
 package router
 
 import (
-	"net/http"
-
+	"github.com/TanishKulkarni/food-roulette/backend/internal/auth"
+	"github.com/TanishKulkarni/food-roulette/backend/internal/handlers"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func New(pool *pgxpool.Pool) *gin.Engine {
+func New(db *pgxpool.Pool, secret string) *gin.Engine {
 	r := gin.Default()
-	r.GET("/health", func(c *gin.Context) {
-		if err := pool.Ping(c.Request.Context()); err != nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "db down"})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
+	r.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"status": "ok"}) })
+
+	ah := &handlers.AuthHandler{DB: db, Secret: secret}
+	r.POST("/auth/register", ah.Register)
+	r.POST("/auth/login", ah.Login)
+
+	api := r.Group("/api", auth.Middleware(secret))
+	api.GET("/me", handlers.Me)
+
+	gh := &handlers.GroupHandler{DB: db}
+	api.POST("/groups", gh.Create)
+	api.POST("/groups/join", gh.Join)
+	api.GET("/groups", gh.Mine)
+	api.GET("/groups/:id/members", gh.Members)
 	return r
 }

@@ -17,7 +17,7 @@ func main() {
 	defer pool.Close()
 
 	log.Printf("listening on :%s", cfg.Port)
-	if err := router.New(pool).Run(":" + cfg.Port); err != nil {
+	if err := router.New(pool, cfg.JWTSecret).Run(":" + cfg.Port); err != nil {
 		log.Fatal(err)
 	}
 }
