@@ -40,6 +40,7 @@ class _VotingScreenState extends State<VotingScreen> {
       final s = await api.getSession(widget.sessionId);
       Map<String, dynamic>? r;
       if (s['closed'] == true) r = await api.getResults(widget.sessionId);
+      if (!mounted) return;
       setState(() {
         session = s;
         secondsLeft = s['seconds_left'] ?? 0;
@@ -47,7 +48,7 @@ class _VotingScreenState extends State<VotingScreen> {
         error = null;
       });
     } catch (e) {
-      setState(() => error = e.toString());
+      if (mounted) setState(() => error = e.toString());
     }
   }
 
@@ -56,10 +57,11 @@ class _VotingScreenState extends State<VotingScreen> {
       await api.vote(widget.sessionId, itemId);
       await _load();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     }
   }
 
@@ -70,13 +72,15 @@ class _VotingScreenState extends State<VotingScreen> {
   Widget build(BuildContext context) {
     final s = session;
     final res = results;
-    if (error != null)
+    if (error != null) {
       return Scaffold(
         appBar: AppBar(),
         body: Center(child: Text(error ?? '')),
       );
-    if (s == null)
+    }
+    if (s == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     final items = s['items'] as List;
     final myVote = s['my_vote'];
@@ -109,6 +113,9 @@ class _VotingScreenState extends State<VotingScreen> {
                   color: myVote == it['id'] ? Colors.green.shade100 : null,
                   child: ListTile(
                     title: Text(it['name']),
+                    subtitle: (it['reason'] ?? '').toString().isEmpty
+                        ? null
+                        : Text(it['reason']),
                     trailing: myVote == it['id']
                         ? const Icon(Icons.check_circle, color: Colors.green)
                         : const Icon(Icons.radio_button_unchecked),

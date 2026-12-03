@@ -132,8 +132,9 @@ class ApiService {
     String groupId,
     String restaurant,
     int seconds,
-    List<String> items,
-  ) async {
+    List<String> items, [
+    List<String> reasons = const [],
+  ]) async {
     final res = await http.post(
       Uri.parse('$baseUrl/api/groups/$groupId/sessions'),
       headers: _authHeaders,
@@ -141,6 +142,7 @@ class ApiService {
         'restaurant': restaurant,
         'duration_seconds': seconds,
         'items': items,
+        'reasons': reasons,
       }),
     );
     return _decode(res);
@@ -177,5 +179,17 @@ class ApiService {
       headers: _authHeaders,
     );
     return _decode(res);
+  }
+
+  Future<List<dynamic>> suggestDishes(
+    String restaurant,
+    String preferences,
+  ) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/suggest'),
+      headers: _authHeaders,
+      body: jsonEncode({'restaurant': restaurant, 'preferences': preferences}),
+    );
+    return _decode(res)['dishes'] ?? [];
   }
 }

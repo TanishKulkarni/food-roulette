@@ -42,6 +42,7 @@ func (h *SessionHandler) Create(c *gin.Context) {
 		Restaurant      string   `json:"restaurant" binding:"required"`
 		DurationSeconds int      `json:"duration_seconds" binding:"required,min=30,max=3600"`
 		Items           []string `json:"items" binding:"required,min=2,max=5"`
+		Reasons         []string `json:"reasons"`
 	}
 	if err := c.ShouldBindJSON(&r); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -64,13 +65,18 @@ func (h *SessionHandler) Create(c *gin.Context) {
 		return
 	}
 	items := []gin.H{}
-	for _, name := range r.Items {
+	for i, name := range r.Items {
+		reason := ""
+		if i < len(r.Reasons) {
+			reason = r.Reasons[i]
+		}
 		var iid string
-		if err := tx.QueryRow(c, `INSERT INTO items(session_id,name) VALUES($1,$2) RETURNING id`, sid, name).Scan(&iid); err != nil {
+		if err := tx.QueryRow(c, `INSERT INTO items(session_id,name,reason) VALUES($1,$2,$3) RETURNING id`,
+			sid, name, reason).Scan(&iid); err != nil {
 			c.JSON(500, gin.H{"error": "could not add items"})
 			return
 		}
-		items = append(items, gin.H{"id": iid, "name": name})
+		items = append(items, gin.H{"id": iid, "name": name, "reason": reason})
 	}
 	tx.Commit(c)
 	c.JSON(http.StatusCreated, gin.H{"id": sid, "restaurant": r.Restaurant, "ends_at": ends, "items": items})
