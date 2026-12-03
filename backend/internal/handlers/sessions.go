@@ -168,3 +168,23 @@ func (h *SessionHandler) Results(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"winner": winner, "results": out})
 }
+
+// GET /api/groups/:id/sessions/latest
+func (h *SessionHandler) Latest(c *gin.Context) {
+	gid := c.Param("id")
+	if !h.isMember(c, gid) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "group not found"})
+		return
+	}
+	var sid, restaurant string
+	var ends time.Time
+	err := h.DB.QueryRow(c, `SELECT id, restaurant, ends_at FROM sessions
+		WHERE group_id=$1 ORDER BY ends_at DESC LIMIT 1`, gid).Scan(&sid, &restaurant, &ends)
+	if err != nil {
+		c.JSON(http.StatusOK, gin.H{"session": nil})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"session": gin.H{
+		"id": sid, "restaurant": restaurant, "ends_at": ends, "closed": time.Now().After(ends),
+	}})
+}

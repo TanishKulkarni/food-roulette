@@ -127,4 +127,55 @@ class ApiService {
     final data = _decode(res);
     return data is List ? data : (data['members'] ?? []);
   }
+
+  Future<Map<String, dynamic>> startSession(
+    String groupId,
+    String restaurant,
+    int seconds,
+    List<String> items,
+  ) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/groups/$groupId/sessions'),
+      headers: _authHeaders,
+      body: jsonEncode({
+        'restaurant': restaurant,
+        'duration_seconds': seconds,
+        'items': items,
+      }),
+    );
+    return _decode(res);
+  }
+
+  Future<Map<String, dynamic>?> latestSession(String groupId) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/api/groups/$groupId/sessions/latest'),
+      headers: _authHeaders,
+    );
+    return _decode(res)['session'];
+  }
+
+  Future<Map<String, dynamic>> getSession(String id) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/api/sessions/$id'),
+      headers: _authHeaders,
+    );
+    return _decode(res);
+  }
+
+  Future<void> vote(String sessionId, String itemId) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/sessions/$sessionId/vote'),
+      headers: _authHeaders,
+      body: jsonEncode({'item_id': itemId}),
+    );
+    _decode(res);
+  }
+
+  Future<Map<String, dynamic>> getResults(String id) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/api/sessions/$id/results'),
+      headers: _authHeaders,
+    );
+    return _decode(res);
+  }
 }

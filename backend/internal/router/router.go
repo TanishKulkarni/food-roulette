@@ -29,5 +29,6 @@ func New(db *pgxpool.Pool, secret string) *gin.Engine {
 	api.GET("/sessions/:id", sh.Get)
 	api.POST("/sessions/:id/vote", sh.Vote)
 	api.GET("/sessions/:id/results", sh.Results)
+	api.GET("/groups/:id/sessions/latest", sh.Latest)
 	return r
 }
