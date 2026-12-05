@@ -14,24 +14,33 @@ class _VotingScreenState extends State<VotingScreen> {
   Map<String, dynamic>? session;
   Map<String, dynamic>? results;
   int secondsLeft = 0;
+  int _ticks = 0;
   Timer? _tick;
   String? error;
+
+  // slot-machine reveal
+  final _reel = FixedExtentScrollController();
+  List<String> _reelNames = [];
+  bool _spinning = false;
+  bool _revealed = false;
 
   @override
   void initState() {
     super.initState();
     _load();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (secondsLeft > 0) {
-        setState(() => secondsLeft--);
-        if (secondsLeft == 0) _load(); // time's up, so fetch results
-      }
+      if (session?['closed'] == true) return; // done, stop polling
+      if (secondsLeft > 0) setState(() => secondsLeft--);
+      _ticks++;
+      // every 3s while running; every second once we hit 00:00 until the server closes it
+      if (secondsLeft == 0 || _ticks % 3 == 0) _load();
     });
   }
 
   @override
   void dispose() {
     _tick?.cancel();
+    _reel.dispose();
     super.dispose();
   }
 
@@ -47,9 +56,44 @@ class _VotingScreenState extends State<VotingScreen> {
         results = r;
         error = null;
       });
+      if (r != null && !_revealed && !_spinning) _spin(s, r);
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     }
+  }
+
+  Future<void> _spin(Map<String, dynamic> s, Map<String, dynamic> r) async {
+    final winner = r['winner'];
+    final names = (s['items'] as List)
+        .map((it) => it['name'].toString())
+        .toList();
+    if (winner == null || names.isEmpty) {
+      setState(() => _revealed = true); // nobody voted, skip the spin
+      return;
+    }
+    var winnerIdx = names.indexOf(winner['name'].toString());
+    if (winnerIdx < 0) winnerIdx = 0;
+
+    setState(() {
+      _spinning = true;
+      _reelNames = [for (var i = 0; i < 12; i++) ...names]; // long reel
+    });
+    await Future.delayed(
+      const Duration(milliseconds: 100),
+    ); // let the reel build
+    if (!mounted) return;
+
+    await _reel.animateToItem(
+      names.length * 10 + winnerIdx, // ~10 full loops, stop on winner
+      duration: const Duration(milliseconds: 4500),
+      curve: Curves.easeOutCubic, // fast start, smooth slow stop
+    );
+    await Future.delayed(const Duration(milliseconds: 1000));
+    if (!mounted) return;
+    setState(() {
+      _spinning = false;
+      _revealed = true;
+    });
   }
 
   Future<void> _vote(String itemId) async {
@@ -67,6 +111,63 @@ class _VotingScreenState extends State<VotingScreen> {
 
   String get _clock =>
       '${(secondsLeft ~/ 60).toString().padLeft(2, '0')}:${(secondsLeft % 60).toString().padLeft(2, '0')}';
+
+  Widget _spinView() {
+    final color = Theme.of(context).colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(top: 40),
+      child: Column(
+        children: [
+          const Text('🎰', style: TextStyle(fontSize: 64)),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 240,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                ListWheelScrollView(
+                  controller: _reel,
+                  itemExtent: 64,
+                  physics: const NeverScrollableScrollPhysics(),
+                  diameterRatio: 1.4,
+                  perspective: 0.004,
+                  overAndUnderCenterOpacity: 0.35,
+                  children: [
+                    for (final n in _reelNames)
+                      Center(
+                        child: Text(
+                          n,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                IgnorePointer(
+                  child: Container(
+                    height: 64,
+                    decoration: BoxDecoration(
+                      border: Border.symmetric(
+                        horizontal: BorderSide(color: color, width: 2),
+                      ),
+                      color: color.withOpacity(0.08),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text('Picking the winner...'),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +208,18 @@ class _VotingScreenState extends State<VotingScreen> {
                 'Results stay hidden until time is up',
                 textAlign: TextAlign.center,
               ),
+              if (s['member_count'] != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    '🗳️ ${s['voted_count']} of ${s['member_count']} voted',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 16),
               for (final it in items)
                 Card(
@@ -122,6 +235,8 @@ class _VotingScreenState extends State<VotingScreen> {
                     onTap: () => _vote(it['id']),
                   ),
                 ),
+            ] else if (res != null && !_revealed) ...[
+              _spinView(),
             ] else if (res != null) ...[
               if (winner != null)
                 Card(
