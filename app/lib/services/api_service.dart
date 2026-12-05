@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 // Android emulator reaches your PC at 10.0.2.2.
 // On a real phone use your PC's Wi-Fi IP, e.g. http://192.168.1.5:8080
-const baseUrl = 'http://10.0.2.2:8080';
+const baseUrl = 'https://food-roulette-1.onrender.com';
 
 class ApiException implements Exception {
   final String message;
