@@ -14,6 +14,7 @@ class _VotingScreenState extends State<VotingScreen> {
   Map<String, dynamic>? session;
   Map<String, dynamic>? results;
   int secondsLeft = 0;
+  int _ticks = 0;
   Timer? _tick;
   String? error;
 
@@ -24,7 +25,9 @@ class _VotingScreenState extends State<VotingScreen> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (secondsLeft > 0) {
         setState(() => secondsLeft--);
-        if (secondsLeft == 0) _load(); // time's up, so fetch results
+        _ticks++;
+        // refresh every 3s for the live counter, and fetch results when time's up
+        if (secondsLeft == 0 || _ticks % 3 == 0) _load();
       }
     });
   }
@@ -107,6 +110,18 @@ class _VotingScreenState extends State<VotingScreen> {
                 'Results stay hidden until time is up',
                 textAlign: TextAlign.center,
               ),
+              if (s['member_count'] != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    '🗳️ ${s['voted_count']} of ${s['member_count']} voted',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 16),
               for (final it in items)
                 Card(

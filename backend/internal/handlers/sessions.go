@@ -85,7 +85,7 @@ func (h *SessionHandler) Create(c *gin.Context) {
 // GET /api/sessions/:id
 func (h *SessionHandler) Get(c *gin.Context) {
 	sid := c.Param("id")
-	_, ends, ok := h.groupOf(c, sid)
+	gid, ends, ok := h.groupOf(c, sid)
 	if !ok {
 		return
 	}
@@ -99,10 +99,17 @@ func (h *SessionHandler) Get(c *gin.Context) {
 	}
 	var myVote *string
 	h.DB.QueryRow(c, `SELECT item_id FROM votes WHERE session_id=$1 AND user_id=$2`, sid, c.GetString("userID")).Scan(&myVote)
+
+	// live counters: how many voted vs. group size (no per-dish counts, so results stay hidden)
+	var votedCount, memberCount int
+	h.DB.QueryRow(c, `SELECT COUNT(*) FROM votes WHERE session_id=$1`, sid).Scan(&votedCount)
+	h.DB.QueryRow(c, `SELECT COUNT(*) FROM group_members WHERE group_id=$1`, gid).Scan(&memberCount)
+
 	c.JSON(http.StatusOK, gin.H{
 		"id": sid, "ends_at": ends, "closed": time.Now().After(ends),
 		"seconds_left": max(0, int(time.Until(ends).Seconds())),
 		"items":        items, "my_vote": myVote,
+		"voted_count": votedCount, "member_count": memberCount,
 	})
 }
 
