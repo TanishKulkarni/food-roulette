@@ -30,6 +30,7 @@ func New(db *pgxpool.Pool, secret string) *gin.Engine {
 	api.POST("/sessions/:id/vote", sh.Vote)
 	api.GET("/sessions/:id/results", sh.Results)
 	api.GET("/groups/:id/sessions/latest", sh.Latest)
+	api.POST("/devices", sh.RegisterDevice)
 
 	ai := &handlers.AIHandler{}
 	api.POST("/suggest", ai.Suggest)
