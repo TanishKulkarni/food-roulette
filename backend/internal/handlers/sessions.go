@@ -78,7 +78,14 @@ func (h *SessionHandler) Create(c *gin.Context) {
 		}
 		items = append(items, gin.H{"id": iid, "name": name, "reason": reason})
 	}
-	tx.Commit(c)
+	if err := tx.Commit(c); err != nil {
+		c.JSON(500, gin.H{"error": "could not save session"})
+		return
+	}
+	go h.notifyGroup(gid, c.GetString("userID"),
+		"🍕 Time to vote!",
+		"Vote started for "+r.Restaurant+". Tap to pick your dish!",
+		map[string]string{"session_id": sid})
 	c.JSON(http.StatusCreated, gin.H{"id": sid, "restaurant": r.Restaurant, "ends_at": ends, "items": items})
 }
 

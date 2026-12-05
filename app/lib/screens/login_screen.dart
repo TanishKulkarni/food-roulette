@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import 'home_screen.dart';
+import '../services/push_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
       } else {
         await api.login(_email.text.trim(), _pass.text);
       }
+      PushService.instance.init();
       if (!mounted) return;
       Navigator.pushReplacement(
         context,

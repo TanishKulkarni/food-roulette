@@ -192,4 +192,13 @@ class ApiService {
     );
     return _decode(res)['dishes'] ?? [];
   }
+
+  Future<void> registerDevice(String token) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/devices'),
+      headers: _authHeaders,
+      body: jsonEncode({'token': token}),
+    );
+    _decode(res);
+  }
 }

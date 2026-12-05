@@ -38,3 +38,8 @@ CREATE TABLE IF NOT EXISTS votes (
   item_id UUID REFERENCES items(id) ON DELETE CASCADE,
   PRIMARY KEY (session_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS device_tokens (
+  token TEXT PRIMARY KEY,
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
